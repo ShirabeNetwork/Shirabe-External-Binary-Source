@@ -154,16 +154,20 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          LOCK_ARGS=()
           if [ "${CARGO_LOCKED}" = "true" ]; then
-            LOCK_ARGS+=(--locked)
+            cargo build \
+              --manifest-path upstream-src/Cargo.toml \
+              --release \
+              --locked \
+              -p "${CARGO_PACKAGE}" \
+              --target "${RUST_TARGET}"
+          else
+            cargo build \
+              --manifest-path upstream-src/Cargo.toml \
+              --release \
+              -p "${CARGO_PACKAGE}" \
+              --target "${RUST_TARGET}"
           fi
-          cargo build \
-            --manifest-path upstream-src/Cargo.toml \
-            --release \
-            "${LOCK_ARGS[@]}" \
-            -p "${CARGO_PACKAGE}" \
-            --target "${RUST_TARGET}"
 
       - name: Smoke test, package archive & emit metadata
         shell: bash

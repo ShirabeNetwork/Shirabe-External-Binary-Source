@@ -1,0 +1,148 @@
+{
+  "schema_version": 1,
+  "generated_at_utc": "2026-12-19T03:30:27Z",
+  "repository": "ShirabeNetwork/Shirabe-External-Binary-Source",
+  "release_tag": "v2026.12.19-5",
+  "build_run_url": "https://github.com/ShirabeNetwork/Shirabe-External-Binary-Source/actions/runs/50437749572",
+  "signing_key": {
+    "minisign_public_key": "RWQm4EuRe3EJLmxOT0KK1dSDF7NRdGM7iDqjM+f/UH1EG3iwuvkaAPON",
+    "key_id": "2E09717B914BE026",
+    "ed25519_raw_sha256": "edc7885d4f26d9026417e0a701767fcd859f48c138a56dae33d1fb97df061c36",
+    "minisign_line_sha256": "9557b9ae3b43140ff2643ead398c879bc6e4916e03fbd9fa32b5ddfdbd5b34bf"
+  },
+  "manifest_sha256": "c325c3faf4b2c75a7c3d785aa6ec42cebf5c8bc9231c531d5d6f771150b331a9",
+  "packages": [
+    {
+      "template_id": "nowhere",
+      "template_version": "1.0.0",
+      "executable": "nowhere",
+      "upstream_repo": "https://github.com/NodePassProject/Nowhere",
+      "upstream_tag": "v3.6.2",
+      "upstream_commit": "00000cd5525853d820c7d1d720a073dae0157967",
+      "upstream_license": "GPL-3.0-only",
+      "platforms": {
+        "linux-aarch64": {
+          "rust_target": "aarch64-unknown-linux-gnu",
+          "binary_filename": "nowhere",
+          "binary_sha256": "b4e2f10f852de52de02f1788fb055eda8c9c7958d49da160127a90ea6bf03e88",
+          "binary_size_bytes": 3544200,
+          "archive_filename": "nowhere-v3.6.2-linux-aarch64.tar.gz",
+          "archive_sha256": "ed80462a50c9a465bc2dc5f1ffa5d95dc547d403959eaa03c69b218bb5241737",
+          "archive_size_bytes": 1794865,
+          "download_url": "https://github.com/ShirabeNetwork/Shirabe-External-Binary-Source/releases/download/v2026.12.19-5/nowhere-v3.6.2-linux-aarch64.tar.gz",
+          "version_output": "nowhere-v3.6.2 linux/aarch64"
+        },
+        "linux-x86_64": {
+          "rust_target": "x86_64-unknown-linux-gnu",
+          "binary_filename": "nowhere",
+          "binary_sha256": "b6e768aa239ef0d30f9644433b860e96bfbb80bbb8dcfc763f083f580770bf28",
+          "binary_size_bytes": 4006896,
+          "archive_filename": "nowhere-v3.6.2-linux-x86_64.tar.gz",
+          "archive_sha256": "84fd734716dc8a8d996325dfb04e95a3affbe9aafd361949939382a89ab093e2",
+          "archive_size_bytes": 1904311,
+          "download_url": "https://github.com/ShirabeNetwork/Shirabe-External-Binary-Source/releases/download/v2026.12.19-5/nowhere-v3.6.2-linux-x86_64.tar.gz",
+          "version_output": "nowhere-v3.6.2 linux/x86_64"
+        },
+        "macos-aarch64": {
+          "rust_target": "aarch64-apple-darwin",
+          "binary_filename": "nowhere",
+          "binary_sha256": "8d8862e140b690850ea593b6d4e67b4fe03f3e0558b984a447a3232ad35b1369",
+          "binary_size_bytes": 3122544,
+          "archive_filename": "nowhere-v3.6.2-macos-aarch64.tar.gz",
+          "archive_sha256": "da7c26eb8719f21266897e60c642a23b0a0edb2e7d9df55d2d8afeef0b7815af",
+          "archive_size_bytes": 1627051,
+          "download_url": "https://github.com/ShirabeNetwork/Shirabe-External-Binary-Source/releases/download/v2026.12.19-5/nowhere-v3.6.2-macos-aarch64.tar.gz",
+          "version_output": "nowhere-v3.6.2 macos/aarch64"
+        },
+        "macos-x86_64": {
+          "rust_target": "x86_64-apple-darwin",
+          "binary_filename": "nowhere",
+          "binary_sha256": "6be82b43c6758d5e4a3df33f783182b7712e6aa6f673ebcc61e0b074d81de7b4",
+          "binary_size_bytes": 3564896,
+          "archive_filename": "nowhere-v3.6.2-macos-x86_64.tar.gz",
+          "archive_sha256": "a56c9f683a96f0f3ce164096e891c9deb9cb19059f282464fe5c6503be7d61f6",
+          "archive_size_bytes": 1790175,
+          "download_url": "https://github.com/ShirabeNetwork/Shirabe-External-Binary-Source/releases/download/v2026.12.19-5/nowhere-v3.6.2-macos-x86_64.tar.gz",
+          "version_output": ""
+        },
+        "windows-x86_64": {
+          "rust_target": "x86_64-pc-windows-msvc",
+          "binary_filename": "nowhere.exe",
+          "binary_sha256": "cbb3b46d3f4b3160ad1a6c45dfab79115911b94d3303f89550bba8220d6acfca",
+          "binary_size_bytes": 3475456,
+          "archive_filename": "nowhere-v3.6.2-windows-x86_64.zip",
+          "archive_sha256": "8fd382e2ea63f97e835436ed7156b5c872b898bd17e5a3bdfe983e41c6ea4e48",
+          "archive_size_bytes": 1717127,
+          "download_url": "https://github.com/ShirabeNetwork/Shirabe-External-Binary-Source/releases/download/v2026.12.19-5/nowhere-v3.6.2-windows-x86_64.zip",
+          "version_output": "nowhere-v3.6.2 windows/x86_64"
+        }
+      }
+    },
+    {
+      "template_id": "tuic-client-pinned",
+      "template_version": "1.0.0",
+      "executable": "tuic-client",
+      "upstream_repo": "https://github.com/tuic-protocol/tuic",
+      "upstream_tag": "tuic-client-1.0.0",
+      "upstream_commit": "a299ef02d9f4ab5a0edbf58b9998f41bf768b332",
+      "upstream_license": "GPL-3.0-or-later",
+      "platforms": {
+        "linux-aarch64": {
+          "rust_target": "aarch64-unknown-linux-gnu",
+          "binary_filename": "tuic-client",
+          "binary_sha256": "397bfb76534d2f0536c5ea6516a2d13560086a2201583a696113950ff1590dda",
+          "binary_size_bytes": 1905824,
+          "archive_filename": "tuic-client-tuic-client-1.0.0-linux-aarch64.tar.gz",
+          "archive_sha256": "871d8c0a80d8b2d02a88983952091f58e9d33767a471f863851f66203a2f6f77",
+          "archive_size_bytes": 1020814,
+          "download_url": "https://github.com/ShirabeNetwork/Shirabe-External-Binary-Source/releases/download/v2026.12.19-5/tuic-client-tuic-client-1.0.0-linux-aarch64.tar.gz",
+          "version_output": "1.0.0"
+        },
+        "linux-x86_64": {
+          "rust_target": "x86_64-unknown-linux-gnu",
+          "binary_filename": "tuic-client",
+          "binary_sha256": "ce1ca1750a400dfd332e4a1652dc4542fffaa124faad427b8a6e52fc73b01d52",
+          "binary_size_bytes": 2199992,
+          "archive_filename": "tuic-client-tuic-client-1.0.0-linux-x86_64.tar.gz",
+          "archive_sha256": "a74235aefa6598bbdb4ede877931c45f5cae5fb2fd73d6905632389dc4852bda",
+          "archive_size_bytes": 1096878,
+          "download_url": "https://github.com/ShirabeNetwork/Shirabe-External-Binary-Source/releases/download/v2026.12.19-5/tuic-client-tuic-client-1.0.0-linux-x86_64.tar.gz",
+          "version_output": "1.0.0"
+        },
+        "macos-aarch64": {
+          "rust_target": "aarch64-apple-darwin",
+          "binary_filename": "tuic-client",
+          "binary_sha256": "3455fa9c68d6a38fde000d1d41a3a85c18ecb46997a36e1760809557b401aeb4",
+          "binary_size_bytes": 1664384,
+          "archive_filename": "tuic-client-tuic-client-1.0.0-macos-aarch64.tar.gz",
+          "archive_sha256": "8b32a84039afa11227a20dffeb1aaf1bc719aa3001006d0c1b272426068b4395",
+          "archive_size_bytes": 925159,
+          "download_url": "https://github.com/ShirabeNetwork/Shirabe-External-Binary-Source/releases/download/v2026.12.19-5/tuic-client-tuic-client-1.0.0-macos-aarch64.tar.gz",
+          "version_output": "1.0.0"
+        },
+        "macos-x86_64": {
+          "rust_target": "x86_64-apple-darwin",
+          "binary_filename": "tuic-client",
+          "binary_sha256": "22540319144cdf81b2015215510dba8e150a91e7688cd69140ee10a0b6f2745c",
+          "binary_size_bytes": 1944152,
+          "archive_filename": "tuic-client-tuic-client-1.0.0-macos-x86_64.tar.gz",
+          "archive_sha256": "31fb93fac7a4d086d99c477f67c8c1d2e92a7751d3adabc63e2ad3d974204313",
+          "archive_size_bytes": 1018760,
+          "download_url": "https://github.com/ShirabeNetwork/Shirabe-External-Binary-Source/releases/download/v2026.12.19-5/tuic-client-tuic-client-1.0.0-macos-x86_64.tar.gz",
+          "version_output": ""
+        },
+        "windows-x86_64": {
+          "rust_target": "x86_64-pc-windows-msvc",
+          "binary_filename": "tuic-client.exe",
+          "binary_sha256": "40351c0205c6ed52edf7f897651a21592b8cfe527f7b2f50cb432554e67bcbdc",
+          "binary_size_bytes": 1815552,
+          "archive_filename": "tuic-client-tuic-client-1.0.0-windows-x86_64.zip",
+          "archive_sha256": "3f5ca28d445df5393cf688990d8027520ad218d7be17e0a42991caac5b3e8008",
+          "archive_size_bytes": 941247,
+          "download_url": "https://github.com/ShirabeNetwork/Shirabe-External-Binary-Source/releases/download/v2026.12.19-5/tuic-client-tuic-client-1.0.0-windows-x86_64.zip",
+          "version_output": "1.0.0"
+        }
+      }
+    }
+  ]
+}

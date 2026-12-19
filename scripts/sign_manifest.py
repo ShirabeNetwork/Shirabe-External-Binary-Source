@@ -36,14 +36,17 @@ def run_minisign_pty(args: list[str], password: str) -> None:
     buf = b""
     sent = False
     deadline = time.time() + 20
+    timed_out = True
     while time.time() < deadline:
         r, _, _ = select.select([master], [], [], 0.2)
         if r:
             try:
                 chunk = os.read(master, 4096)
             except OSError:
+                timed_out = False
                 break
             if not chunk:
+                timed_out = False
                 break
             buf += chunk
             if not sent and b":" in buf and b"password" in buf.lower():
@@ -57,7 +60,12 @@ def run_minisign_pty(args: list[str], password: str) -> None:
                 raise SystemExit(f"minisign failed with exit code {rc}")
             return
     os.close(master)
-    raise SystemExit("minisign signing timed out")
+    if timed_out:
+        raise SystemExit("minisign signing timed out")
+    _, status = os.waitpid(pid, 0)
+    rc = os.waitstatus_to_exitcode(status)
+    if rc != 0:
+        raise SystemExit(f"minisign failed with exit code {rc}")
 
 
 def main() -> None:

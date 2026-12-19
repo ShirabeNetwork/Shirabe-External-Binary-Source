@@ -15,8 +15,8 @@ This public repository compiles external proxy CLI binaries directly from **pinn
 
 ## Supported Platforms (`{os}-{arch}`)
 
-- `macos-aarch64` (Apple Silicon — built on `macos-14`)
-- `macos-x86_64` (Intel macOS — cross-built on `macos-14`)
+- `macos-aarch64` (Apple Silicon — built on `macos-latest`)
+- `macos-x86_64` (Intel macOS — cross-built on `macos-latest`)
 - `linux-x86_64` (built on `ubuntu-latest`)
 - `linux-aarch64` (built on `ubuntu-24.04-arm`)
 - `windows-x86_64` (built on `windows-latest`)

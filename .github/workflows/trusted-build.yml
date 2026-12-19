@@ -67,13 +67,13 @@ jobs:
             cargo_locked: 'false'
         target:
           - platform: macos-aarch64
-            runner: macos-14
+            runner: macos-latest
             rust_target: aarch64-apple-darwin
             exe_ext: ''
             archive_ext: tar.gz
             can_run: 'true'
           - platform: macos-x86_64
-            runner: macos-14
+            runner: macos-latest
             rust_target: x86_64-apple-darwin
             exe_ext: ''
             archive_ext: tar.gz

@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "repository": "ShirabeNetwork/Shirabe-External-Binary-Source",
+  "signing_key_file": "signing-key.minisign.pub",
+  "signing_key_id": "2E09717B914BE026",
+  "packages": [
+    {
+      "template_id": "nowhere",
+      "binary_name": "nowhere",
+      "upstream_repo": "https://github.com/NodePassProject/Nowhere",
+      "upstream_tag": "v3.6.2",
+      "upstream_commit": "00000cd5525853d820c7d1d720a073dae0157967",
+      "upstream_license": "GPL-3.0-only",
+      "cargo_package": "nowhere",
+      "cargo_locked": true,
+      "version_flag": "--version",
+      "template_path": "templates/nowhere/template.toml"
+    },
+    {
+      "template_id": "tuic-client-pinned",
+      "binary_name": "tuic-client",
+      "upstream_repo": "https://github.com/tuic-protocol/tuic",
+      "upstream_tag": "tuic-client-1.0.0",
+      "upstream_commit": "a299ef02d9f4ab5a0edbf58b9998f41bf768b332",
+      "upstream_license": "GPL-3.0-or-later",
+      "cargo_package": "tuic-client",
+      "cargo_locked": false,
+      "version_flag": "--version",
+      "template_path": "templates/tuic-client-pinned/template.toml"
+    }
+  ]
+}

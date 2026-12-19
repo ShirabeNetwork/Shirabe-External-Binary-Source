@@ -1,0 +1,356 @@
+name: Trusted External Binary Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release tag recorded in artifacts.json (e.g. v2026.12.19-1)'
+        required: false
+        default: 'v2026.12.19-1'
+        type: string
+      publish_release:
+        description: 'Publish GitHub Release with built binaries, GPLv3 sources & SHA256SUMS.txt'
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: trusted-build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  validate-templates:
+    name: Validate Templates & Signing Key
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate sources.json, templates, and public key
+        run: python3 scripts/build_manifest.py --validate-only
+
+  build:
+    name: Build ${{ matrix.template_id }} (${{ matrix.platform }})
+    needs: validate-templates
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    strategy:
+      fail-fast: false
+      matrix:
+        package:
+          - template_id: nowhere
+            binary_name: nowhere
+            upstream_repo: https://github.com/NodePassProject/Nowhere.git
+            upstream_tag: v3.6.2
+            upstream_commit: 00000cd5525853d820c7d1d720a073dae0157967
+            cargo_package: nowhere
+            cargo_locked: 'true'
+          - template_id: tuic-client-pinned
+            binary_name: tuic-client
+            upstream_repo: https://github.com/tuic-protocol/tuic.git
+            upstream_tag: tuic-client-1.0.0
+            upstream_commit: a299ef02d9f4ab5a0edbf58b9998f41bf768b332
+            cargo_package: tuic-client
+            cargo_locked: 'false'
+        target:
+          - platform: macos-aarch64
+            runner: macos-14
+            rust_target: aarch64-apple-darwin
+            exe_ext: ''
+            archive_ext: tar.gz
+            can_run: 'true'
+          - platform: macos-x86_64
+            runner: macos-14
+            rust_target: x86_64-apple-darwin
+            exe_ext: ''
+            archive_ext: tar.gz
+            can_run: 'false'
+          - platform: linux-x86_64
+            runner: ubuntu-latest
+            rust_target: x86_64-unknown-linux-gnu
+            exe_ext: ''
+            archive_ext: tar.gz
+            can_run: 'true'
+          - platform: linux-aarch64
+            runner: ubuntu-24.04-arm
+            rust_target: aarch64-unknown-linux-gnu
+            exe_ext: ''
+            archive_ext: tar.gz
+            can_run: 'true'
+          - platform: windows-x86_64
+            runner: windows-latest
+            rust_target: x86_64-pc-windows-msvc
+            exe_ext: '.exe'
+            archive_ext: zip
+            can_run: 'true'
+        exclude: []
+    env:
+      TEMPLATE_ID: ${{ matrix.package.template_id }}
+      BINARY_NAME: ${{ matrix.package.binary_name }}
+      UPSTREAM_REPO: ${{ matrix.package.upstream_repo }}
+      UPSTREAM_TAG: ${{ matrix.package.upstream_tag }}
+      UPSTREAM_COMMIT: ${{ matrix.package.upstream_commit }}
+      CARGO_PACKAGE: ${{ matrix.package.cargo_package }}
+      CARGO_LOCKED: ${{ matrix.package.cargo_locked }}
+      PLATFORM: ${{ matrix.target.platform }}
+      RUST_TARGET: ${{ matrix.target.rust_target }}
+      EXE_EXT: ${{ matrix.target.exe_ext }}
+      ARCHIVE_EXT: ${{ matrix.target.archive_ext }}
+      CAN_RUN: ${{ matrix.target.can_run }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Rust toolchain (${{ matrix.target.rust_target }})
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target.rust_target }}
+
+      - name: Checkout pinned upstream commit and verify SHA
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init upstream-src
+          git -C upstream-src remote add origin "${UPSTREAM_REPO}"
+          git -C upstream-src fetch --depth 1 origin "${UPSTREAM_COMMIT}"
+          git -C upstream-src checkout --detach "${UPSTREAM_COMMIT}"
+          ACTUAL_SHA="$(git -C upstream-src rev-parse HEAD)"
+          if [ "${ACTUAL_SHA}" != "${UPSTREAM_COMMIT}" ]; then
+            echo "Upstream commit mismatch: expected ${UPSTREAM_COMMIT}, got ${ACTUAL_SHA}" >&2
+            exit 1
+          fi
+          echo "Verified upstream commit: ${ACTUAL_SHA}"
+
+      - name: Export GPLv3 corresponding source tarball (linux-x86_64)
+        if: matrix.target.platform == 'linux-x86_64'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p out/sources
+          git -C upstream-src archive --format=tar.gz \
+            --prefix="${BINARY_NAME}-${UPSTREAM_TAG}/" \
+            -o "../out/sources/${BINARY_NAME}-${UPSTREAM_TAG}-source.tar.gz" \
+            HEAD
+
+      - name: Build ${{ matrix.package.binary_name }} from source
+        shell: bash
+        run: |
+          set -euo pipefail
+          LOCK_ARGS=()
+          if [ "${CARGO_LOCKED}" = "true" ]; then
+            LOCK_ARGS+=(--locked)
+          fi
+          cargo build \
+            --manifest-path upstream-src/Cargo.toml \
+            --release \
+            "${LOCK_ARGS[@]}" \
+            -p "${CARGO_PACKAGE}" \
+            --target "${RUST_TARGET}"
+
+      - name: Smoke test, package archive & emit metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p out/staging out/release out/meta
+          BIN_FILENAME="${BINARY_NAME}${EXE_EXT}"
+          BIN_SRC="upstream-src/target/${RUST_TARGET}/release/${BIN_FILENAME}"
+          test -f "${BIN_SRC}"
+
+          VERSION_OUT=""
+          if [ "${CAN_RUN}" = "true" ]; then
+            VERSION_OUT="$("${BIN_SRC}" --version | head -n 1 | tr -d '\r')"
+            echo "Smoke test --version: ${VERSION_OUT}"
+            test -n "${VERSION_OUT}"
+          fi
+
+          cp "${BIN_SRC}" "out/staging/${BIN_FILENAME}"
+          for lic in LICENSE LICENSE.md LICENSE.txt COPYING; do
+            if [ -f "upstream-src/${lic}" ]; then
+              cp "upstream-src/${lic}" "out/staging/LICENSE"
+              break
+            fi
+          done
+
+          ARCHIVE_NAME="${BINARY_NAME}-${UPSTREAM_TAG}-${PLATFORM}.${ARCHIVE_EXT}"
+          if [ "${ARCHIVE_EXT}" = "tar.gz" ]; then
+            tar -czf "out/release/${ARCHIVE_NAME}" -C out/staging .
+          else
+            python - "${ARCHIVE_NAME}" <<'PY'
+          import sys, zipfile
+          from pathlib import Path
+          out_zip = Path("out/release") / sys.argv[1]
+          with zipfile.ZipFile(out_zip, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+              for p in sorted(Path("out/staging").iterdir()):
+                  zf.write(p, arcname=p.name)
+          PY
+          fi
+
+          python - "${BIN_SRC}" "out/release/${ARCHIVE_NAME}" "${VERSION_OUT}" <<'PY'
+          import hashlib, json, os, sys
+          from pathlib import Path
+
+          bin_path = Path(sys.argv[1])
+          arc_path = Path(sys.argv[2])
+          version_out = sys.argv[3]
+
+          def sha256(p: Path) -> str:
+              h = hashlib.sha256()
+              with p.open("rb") as f:
+                  for chunk in iter(lambda: f.read(65536), b""):
+                      h.update(chunk)
+              return h.hexdigest()
+
+          meta = {
+              "template_id": os.environ["TEMPLATE_ID"],
+              "binary_name": os.environ["BINARY_NAME"],
+              "binary_filename": bin_path.name,
+              "platform": os.environ["PLATFORM"],
+              "rust_target": os.environ["RUST_TARGET"],
+              "upstream_tag": os.environ["UPSTREAM_TAG"],
+              "upstream_commit": os.environ["UPSTREAM_COMMIT"],
+              "binary_sha256": sha256(bin_path),
+              "binary_size_bytes": bin_path.stat().st_size,
+              "archive_name": arc_path.name,
+              "archive_sha256": sha256(arc_path),
+              "archive_size_bytes": arc_path.stat().st_size,
+              "version_output": version_out,
+          }
+          meta_path = Path("out/meta") / f"meta-{meta['template_id']}-{meta['platform']}.json"
+          meta_path.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+          print(json.dumps(meta, indent=2))
+          PY
+
+      - name: Attest build provenance for release archive
+        if: github.event_name != 'pull_request'
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: out/release/*
+
+      - name: Upload per-target build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-${{ matrix.package.template_id }}-${{ matrix.target.platform }}
+          path: |
+            out/release/*
+            out/meta/*
+            out/sources/*
+          if-no-files-found: error
+          retention-days: 30
+
+  assemble:
+    name: Assemble Manifest, Artifacts & SHA256SUMS
+    needs: [validate-templates, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: build-*
+          path: collected
+          merge-multiple: true
+
+      - name: Determine release tag
+        id: tag
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            TAG="${GITHUB_REF#refs/tags/}"
+          elif [ -n "${{ github.event.inputs.release_tag }}" ]; then
+            TAG="${{ github.event.inputs.release_tag }}"
+          else
+            TAG="v$(date -u +%Y.%m.%d)-${GITHUB_RUN_NUMBER}"
+          fi
+          echo "release_tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Assemble dist/manifest.json, dist/artifacts.json & dist/SHA256SUMS.txt
+        run: |
+          python3 scripts/build_manifest.py \
+            --build-metadata-dir collected \
+            --out-dir assembled/dist \
+            --release-tag "${{ steps.tag.outputs.release_tag }}" \
+            --run-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" \
+            --require-pins
+          python3 scripts/build_manifest.py --verify-dist assembled/dist
+          mkdir -p assembled/release-assets
+          cp collected/release/* assembled/release-assets/
+          if [ -d collected/sources ]; then
+            cp collected/sources/* assembled/release-assets/
+          fi
+          cp assembled/dist/manifest.json assembled/dist/artifacts.json assembled/dist/SHA256SUMS.txt assembled/release-assets/
+
+      - name: Attest assembled manifest and checksums
+        if: github.event_name != 'pull_request'
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            assembled/dist/manifest.json
+            assembled/dist/artifacts.json
+            assembled/dist/SHA256SUMS.txt
+
+      - name: Upload assembled trusted-build bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: trusted-build-bundle
+          path: assembled/
+          retention-days: 30
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: assemble
+    if: >-
+      github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') ||
+      (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: trusted-build-bundle
+          path: assembled
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="$(python3 -c 'import json; print(json.load(open("assembled/dist/artifacts.json"))["release_tag"])')"
+          cat <<'EOF' > release-notes.md
+          Trusted GitHub Actions build of pinned external CLI binaries (`nowhere` + `tuic-client`) for Shirabe / Kirika Core.
+
+          - Signing Key ID: `2E09717B914BE026`
+          - All binary archives and manifests include GitHub Build Provenance Attestations (`gh attestation verify`).
+          - GPLv3 corresponding source tarballs are attached alongside the compiled binaries.
+          EOF
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" assembled/release-assets/* --clobber
+          else
+            gh release create "${TAG}" assembled/release-assets/* \
+              --title "Shirabe External Binary Source ${TAG}" \
+              --notes-file release-notes.md
+          fi

@@ -1,0 +1,144 @@
+schema_version = 2
+
+[template]
+id = "tuic-client-pinned"
+version = "1.0.0"
+display_name = "TUIC v5 (Pinned Build)"
+description = "Local SOCKS5 listener managed by SHA-256-pinned tuic-client (TUIC v5) from Shirabe trusted CI builds."
+homepage = "https://github.com/tuic-protocol/tuic"
+docs_url = "https://github.com/ShirabeNetwork/Shirabe-External-Binary-Source"
+
+[i18n.zh]
+display_name = "TUIC v5（签名校验构建）"
+description = "由 Shirabe 可信 CI 构建并锁定 SHA-256 校验和的 tuic-client（TUIC v5）本地 SOCKS5 节点。"
+
+[i18n.en]
+display_name = "TUIC v5 (Pinned Build)"
+description = "Local SOCKS5 listener managed by SHA-256-pinned tuic-client (TUIC v5) from Shirabe trusted CI builds."
+
+[i18n.de]
+display_name = "TUIC v5 (Geprüfter Build)"
+description = "Lokaler SOCKS5-Listener mit SHA-256-gepinntem tuic-client (TUIC v5) aus vertrauenswürdigen Shirabe-CI-Builds."
+
+[i18n.fr]
+display_name = "TUIC v5 (Build vérifié)"
+description = "Écouteur SOCKS5 local géré par tuic-client (TUIC v5) avec empreinte SHA-256 épinglée issu des builds CI de confiance Shirabe."
+
+[i18n.es]
+display_name = "TUIC v5 (Compilación verificada)"
+description = "Escucha SOCKS5 local administrada por tuic-client (TUIC v5) con SHA-256 fijado desde compilaciones CI de confianza de Shirabe."
+
+[i18n.ru]
+display_name = "TUIC v5 (Проверенная сборка)"
+description = "Локальный SOCKS5-прокси на базе tuic-client (TUIC v5) с закреплённым SHA-256 из доверенных сборок Shirabe CI."
+
+[binary]
+executable = "tuic-client"
+version_constraint = "=1.0.0"
+installation_guide = "https://github.com/ShirabeNetwork/Shirabe-External-Binary-Source/releases"
+
+[capabilities]
+listen_proto = "socks5"
+ip_stack = "dual"
+udp_mode = "full_cone"
+endpoint_mode = "explicit"
+
+[runtime]
+start = ["-c", "{{config_file}}"]
+probe = ["--version"]
+readiness = "tcp_port"
+stop_strategy = "process_group"
+
+[runtime.config_file]
+format = "json"
+filename = "config.json"
+template = '''
+{
+  "relay": {
+    "server": "{{server}}",
+    "uuid": "{{uuid}}",
+    "password": "{{password}}",
+    {{#if ca_cert}}"certificates": ["{{ca_cert}}"],{{/if}}
+    "congestion_control": "{{congestion_control}}",
+    "udp_relay_mode": "{{udp_relay_mode}}",
+    "alpn": ["{{alpn}}"],
+    "zero_rtt_handshake": {{zero_rtt_handshake}}
+  },
+  "local": { "server": "127.0.0.1:{{allocated_port}}" }
+}
+'''
+
+[uri_import]
+schemes = ["tuic"]
+validation_mode = "regex"
+regex = '(?i:tuic)://[^:@/?#]+:[^@/?#]+@(?:\[[0-9a-fA-F:.]+\]|[a-zA-Z0-9.-]+):[0-9]{1,5}/?(?:\?[^#]*)?(?:#[^#]*)?'
+name_from = "fragment"
+
+[uri_import.map]
+uuid = "username"
+password = "password"
+server = "host_port"
+congestion_control = "query.congestion_control"
+udp_relay_mode = "query.udp_relay_mode"
+alpn = "query.alpn"
+sni = "query.sni"
+
+[[params]]
+name = "server"
+type = "host_port"
+label = "Server"
+description = "TUIC v5 server address in host:port format."
+placeholder = "tuic.example.com:443"
+
+[[params]]
+name = "uuid"
+type = "string"
+label = "UUID"
+sensitive = true
+placeholder = "01234567-89ab-cdef-0123-456789abcdef"
+regex = '[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}'
+
+[[params]]
+name = "password"
+type = "secret"
+label = "Password"
+
+[[params]]
+name = "congestion_control"
+type = "enum"
+label = "Congestion Control"
+options = ["cubic", "new_reno", "bbr"]
+default = "cubic"
+
+[[params]]
+name = "udp_relay_mode"
+type = "enum"
+label = "UDP Relay Mode"
+options = ["native", "quic"]
+default = "native"
+
+[[params]]
+name = "alpn"
+type = "string"
+label = "ALPN"
+default = "h3"
+regex = '[!-~]{1,255}'
+
+[[params]]
+name = "zero_rtt_handshake"
+type = "bool"
+label = "0-RTT Handshake"
+default = false
+
+[[params]]
+name = "ca_cert"
+type = "file_path"
+label = "Custom CA Certificate"
+required = false
+
+[[params]]
+name = "sni"
+type = "hostname"
+label = "TLS SNI"
+required = false
+description = "TLS server name when the server address is an IP literal."

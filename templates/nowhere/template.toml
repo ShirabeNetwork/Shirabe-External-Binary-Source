@@ -1,0 +1,142 @@
+schema_version = 2
+
+[template]
+id = "nowhere"
+version = "1.0.0"
+display_name = "Nowhere (Vector)"
+description = "Local SOCKS5 Vector ingress managed by NodePassProject/Nowhere (NW3 over TLS/QUIC with optional Morph)."
+homepage = "https://github.com/NodePassProject/Nowhere"
+docs_url = "https://github.com/NodePassProject/Nowhere/blob/main/docs/configuration.md"
+
+[i18n.zh]
+display_name = "Nowhere (Vector)"
+description = "由 NodePassProject/Nowhere 托管的本地 SOCKS5 入口（基于 TLS/QUIC 与可选 Morph 的 NW3 协议）。"
+
+[i18n.en]
+display_name = "Nowhere (Vector)"
+description = "Local SOCKS5 Vector ingress managed by NodePassProject/Nowhere (NW3 over TLS/QUIC with optional Morph)."
+
+[i18n.de]
+display_name = "Nowhere (Vector)"
+description = "Lokaler SOCKS5-Vector-Eingang, verwaltet von NodePassProject/Nowhere (NW3 über TLS/QUIC mit optionalem Morph)."
+
+[i18n.fr]
+display_name = "Nowhere (Vector)"
+description = "Entrée SOCKS5 Vector locale gérée par NodePassProject/Nowhere (NW3 sur TLS/QUIC avec Morph facultatif)."
+
+[i18n.es]
+display_name = "Nowhere (Vector)"
+description = "Entrada SOCKS5 Vector local administrada por NodePassProject/Nowhere (NW3 sobre TLS/QUIC con Morph opcional)."
+
+[i18n.ru]
+display_name = "Nowhere (Vector)"
+description = "Локальный SOCKS5-шлюз Vector под управлением NodePassProject/Nowhere (NW3 поверх TLS/QUIC с опциональным Morph)."
+
+[binary]
+executable = "nowhere"
+version_constraint = ">=3.6.2, <4.0.0"
+installation_guide = "https://github.com/ShirabeNetwork/Shirabe-External-Binary-Source/releases"
+
+[capabilities]
+listen_proto = "socks5"
+ip_stack = "dual"
+udp_mode = "full_cone"
+endpoint_mode = "explicit"
+
+[runtime]
+start = ["vector://{{key}}@{{host}}/{{net}}:{{port}}?in=127.0.0.1:{{allocated_port}}&sni={{sni}}&pin={{pin}}&morph={{morph}}&grade={{grade}}&cipher={{cipher}}"]
+probe = ["--version"]
+readiness = "tcp_port"
+stop_strategy = "process_group"
+
+[uri_import]
+schemes = ["nowhere"]
+validation_mode = "regex"
+regex = '(?i:nowhere)://[0-9a-f]{32}@(?:\[[0-9a-fA-F:.]+\]|[a-zA-Z0-9.-]+):[0-9]{1,5}/?(?:\?[^#]*)?(?:#[^#]*)?'
+name_from = "fragment"
+
+[uri_import.map]
+key = "username"
+host = "host"
+port = "port"
+net = "query.net"
+sni = "query.sni"
+pin = "query.pin"
+morph = "query.morph"
+grade = "query.grade"
+cipher = "query.cipher"
+
+[[params]]
+name = "key"
+type = "secret"
+label = "Shared Key"
+description = "32-character lowercase hexadecimal shared key matching the Portal."
+placeholder = "32 lowercase hex characters"
+regex = '[0-9a-f]{32}'
+
+[[params]]
+name = "host"
+type = "string"
+label = "Portal Host"
+description = "Portal DNS hostname, IPv4 literal, or bracketed IPv6 literal (e.g. [2001:db8::1])."
+placeholder = "relay.example.com"
+regex = '(?:\[[0-9a-fA-F:.]+\]|[a-zA-Z0-9.-]+)'
+
+[[params]]
+name = "port"
+type = "port"
+label = "Portal Port"
+description = "Portal listening port (1-65535)."
+placeholder = "2000"
+
+[[params]]
+name = "net"
+type = "enum"
+label = "Carrier Transport"
+description = "Transport carrier between Vector and Portal (tcp = TLS, udp = QUIC)."
+options = ["tcp", "udp", "tcp4", "tcp6", "udp4", "udp6"]
+default = "tcp"
+
+[[params]]
+name = "sni"
+type = "string"
+label = "TLS SNI"
+description = "Verified TLS server name, or 'none' to default to the Portal host."
+required = false
+default = "none"
+placeholder = "none"
+regex = '(?:none|[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*)'
+
+[[params]]
+name = "pin"
+type = "string"
+label = "Certificate SHA-256 Pin"
+description = "Exact 64-character lowercase hex TLS certificate SHA-256 fingerprint, or 'none' for system CA verification."
+required = false
+default = "none"
+placeholder = "none"
+regex = '(?:none|[0-9a-f]{64})'
+
+[[params]]
+name = "morph"
+type = "enum"
+label = "Morph"
+description = "Morph traffic masking switch (1 = enabled, 0 = disabled). Both peers must agree."
+options = ["1", "0"]
+default = "1"
+
+[[params]]
+name = "grade"
+type = "enum"
+label = "Morph Grade"
+description = "Morph masking grade when Morph is enabled. Both peers must agree."
+options = ["core", "full"]
+default = "core"
+
+[[params]]
+name = "cipher"
+type = "enum"
+label = "Morph Cipher"
+description = "Morph masking algorithm when Morph is enabled. Both peers must agree."
+options = ["aes", "chacha"]
+default = "aes"

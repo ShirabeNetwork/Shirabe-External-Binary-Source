@@ -31,6 +31,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        env:
+          GIT_DEFAULT_HASH: sha256
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -38,7 +40,7 @@ jobs:
         run: python3 scripts/build_manifest.py --validate-only
 
   build:
-    name: Build ${{ matrix.template_id }} (${{ matrix.platform }})
+    name: Build ${{ matrix.package.template_id }} (${{ matrix.target.platform }})
     needs: validate-templates
     runs-on: ${{ matrix.runner }}
     permissions:
@@ -110,6 +112,8 @@ jobs:
       CAN_RUN: ${{ matrix.target.can_run }}
     steps:
       - uses: actions/checkout@v4
+        env:
+          GIT_DEFAULT_HASH: sha256
 
       - name: Setup Python
         uses: actions/setup-python@v5
@@ -125,7 +129,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git init upstream-src
+          git init --object-format=sha1 upstream-src
           git -C upstream-src remote add origin "${UPSTREAM_REPO}"
           git -C upstream-src fetch --depth 1 origin "${UPSTREAM_COMMIT}"
           git -C upstream-src checkout --detach "${UPSTREAM_COMMIT}"
@@ -262,6 +266,8 @@ jobs:
       attestations: write
     steps:
       - uses: actions/checkout@v4
+        env:
+          GIT_DEFAULT_HASH: sha256
 
       - uses: actions/setup-python@v5
         with:
@@ -330,6 +336,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        env:
+          GIT_DEFAULT_HASH: sha256
       - uses: actions/download-artifact@v4
         with:
           name: trusted-build-bundle

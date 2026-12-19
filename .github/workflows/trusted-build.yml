@@ -42,7 +42,7 @@ jobs:
   build:
     name: Build ${{ matrix.package.template_id }} (${{ matrix.target.platform }})
     needs: validate-templates
-    runs-on: ${{ matrix.runner }}
+    runs-on: ${{ matrix.target.runner }}
     permissions:
       contents: read
       id-token: write
@@ -96,7 +96,6 @@ jobs:
             exe_ext: '.exe'
             archive_ext: zip
             can_run: 'true'
-        exclude: []
     env:
       TEMPLATE_ID: ${{ matrix.package.template_id }}
       BINARY_NAME: ${{ matrix.package.binary_name }}
